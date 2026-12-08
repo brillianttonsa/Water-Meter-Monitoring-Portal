@@ -9,8 +9,12 @@ function validateEnvironment(): void {
   if (!process.env.DATABASE_URL) {
     throw new Error('DATABASE_URL is required');
   }
-  if (!process.env.AUTH_SECRET || Buffer.byteLength(process.env.AUTH_SECRET, 'utf8') < 32) {
-    throw new Error('AUTH_SECRET must contain at least 32 bytes');
+  if (
+    !process.env.AUTH_SECRET
+    || process.env.AUTH_SECRET.startsWith('replace-with-')
+    || Buffer.byteLength(process.env.AUTH_SECRET, 'utf8') < 32
+  ) {
+    throw new Error('AUTH_SECRET must be a non-placeholder value containing at least 32 bytes');
   }
   if (
     process.env.AUTH_COOKIE_SECURE !== undefined
