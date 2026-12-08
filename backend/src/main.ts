@@ -1,8 +1,36 @@
+import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/all-exceptions.filter';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+
+function validateEnvironment(): void {
+  if (!process.env.DATABASE_URL) {
+    throw new Error('DATABASE_URL is required');
+  }
+}
 
 async function bootstrap() {
+  validateEnvironment();
   const app = await NestFactory.create(AppModule);
+  app.setGlobalPrefix('api');
+  app.useGlobalPipes(new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  }));
+  app.useGlobalFilters(new AllExceptionsFilter());
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('AquaMeter API')
+    .setDescription('Water meter monitoring, readings, top-ups, consumption, and alerts')
+    .setVersion('1.0')
+    .addTag('meters')
+    .addTag('alerts')
+    .addTag('health')
+    .build();
+  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup('api/docs', app, swaggerDocument);
   await app.listen(process.env.PORT ?? 3000);
 }
 bootstrap();
