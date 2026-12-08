@@ -9,6 +9,15 @@ function validateEnvironment(): void {
   if (!process.env.DATABASE_URL) {
     throw new Error('DATABASE_URL is required');
   }
+  if (!process.env.AUTH_SECRET || Buffer.byteLength(process.env.AUTH_SECRET, 'utf8') < 32) {
+    throw new Error('AUTH_SECRET must contain at least 32 bytes');
+  }
+  if (
+    process.env.AUTH_COOKIE_SECURE !== undefined
+    && !['true', 'false'].includes(process.env.AUTH_COOKIE_SECURE)
+  ) {
+    throw new Error('AUTH_COOKIE_SECURE must be true or false');
+  }
 }
 
 async function bootstrap() {
@@ -20,6 +29,7 @@ async function bootstrap() {
     .filter(Boolean);
   app.enableCors({
     origin: allowedOrigins,
+    credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
   });
   app.setGlobalPrefix('api');
