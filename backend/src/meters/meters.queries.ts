@@ -1,4 +1,6 @@
-const TZ = process.env.APP_TIMEZONE ?? 'Africa/Dar_es_Salaam';
+import { getAppTimezone } from '../database/timezone';
+
+const TZ = getAppTimezone();
 
 export const METER_LIST_BASE_SQL = `
   WITH latest AS (
