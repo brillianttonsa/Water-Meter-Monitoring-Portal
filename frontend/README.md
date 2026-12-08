@@ -1,75 +1,57 @@
-# React + TypeScript + Vite
+# AquaMeter frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A responsive React dashboard for the AquaMeter NestJS service. It presents backend-derived meter health, financial balances, consumption, and operational alerts without duplicating monitoring calculations in the browser.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+cd frontend
+copy .env.example .env
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Set `VITE_API_BASE_URL` in `.env` to the NestJS API prefix. The local default is `http://localhost:3000/api`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Production verification commands:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm run lint
+npm run build
+npm run preview
 ```
+
+## Technology
+
+- React, TypeScript, Vite, Tailwind CSS v4
+- TanStack Query for server state and invalidation
+- React Router for dashboard, meters, meter details, and alerts
+- Axios for API access
+- Recharts for server-backed daily consumption visualizations
+- React Hook Form, Zod, and the hook-form resolver for top-up validation
+- Lucide React icons
+
+## Architecture
+
+- `src/api` owns the Axios client and every HTTP request.
+- `src/types` mirrors the actual NestJS response contracts.
+- `src/hooks` wraps query keys, fetching, debounced search, and top-up cache invalidation.
+- `src/components` contains layout, common states, dashboard cards, tables, alerts, and the payment form.
+- `src/pages` composes these components for each route.
+- `src/utils` centralizes TZS, litres, dates, and backend error presentation.
+
+## Backend integration
+
+The UI calls only endpoints present in the backend:
+
+- `GET /meters?search&status&page&limit`
+- `GET /meters/:id`
+- `GET /meters/:id/consumption?from&to`
+- `POST /meters/:id/topups` with `{ amount: string }`
+- `GET /alerts`
+
+Search matches serial number and customer name server-side. The valid monitoring values are `ok`, `low_balance`, `offline`, and `leak`. A successful top-up invalidates the relevant meter, meters list, and alerts caches, so the balance refreshes without a browser reload.
+
+## Notes on backend constraints
+
+The paginated meter-list response does not include installation location or an aggregate dashboard endpoint. Installation location is therefore shown on the meter detail page, where it is actually returned. Dashboard status counts are clearly scoped to the loaded list records (the dashboard requests the backend maximum of 100); daily consumption is the actual API series for the first available meter and labels that meter serial number rather than fabricating a system total.
