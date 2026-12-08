@@ -1,98 +1,130 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# AquaMeter Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A production-minded NestJS REST API for water-meter monitoring.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Architecture
 
-## Description
+- NestJS 11, TypeScript, PostgreSQL, Drizzle ORM, and `pg`
+- Database, meter, alert, and health modules
+- Controllers validate and delegate HTTP concerns; services contain business logic
+- PostgreSQL handles consumption and monitoring aggregations
+- Transactions and `SELECT ... FOR UPDATE` serialize reading/top-up submissions
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Prerequisites
 
-## Project setup
+- Node.js 22+
+- PostgreSQL 16+ (or Docker)
+
+## Installation
 
 ```bash
-$ npm install
+npm install
+cp .env.example .env
 ```
 
-## Compile and run the project
+Set `DATABASE_URL`, `AUTH_SECRET`, and `AUTH_COOKIE_SECURE` in `.env`. Use a random `AUTH_SECRET` with at least 32 bytes. Optional variables:
+
+- `DB_SSL=true` enables SSL for managed PostgreSQL.
+- `PORT` defaults to `3000`.
+
+## Database setup
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm run db:generate
+npm run db:migrate
+npm run seed
+npm run seed:verify
+npm run staff:create
 ```
 
-## Run tests
+Migrations apply only unapplied SQL files through Drizzle Kit. Seeding runs once on an empty database; later runs skip existing meter data. To intentionally replace local demonstration data, set `RESET_SEED=true` before running the seed command. Staff creation reads `STAFF_USERNAME` and `STAFF_PASSWORD` from `.env`, stores a salted scrypt hash, and refuses duplicate usernames. Use passwords with at least 12 characters.
+
+## Docker
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+docker compose up --build
 ```
 
-## Deployment
+The backend is available at `http://localhost:3000/api`.
+Swagger documentation is available at `http://localhost:3000/api/docs`.
+The Compose migration service runs `npm run db:migrate` before the backend starts.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Start
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run start:dev
+npm run build
+npm run start:prod
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Tests
 
-## Resources
+```bash
+npm test
+npm run test:e2e
+npm run test:cov
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+## API
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/meters?page=1&limit=20&search=AM&status=ok` | Paginated meter list |
+| GET | `/api/meters/:id` | Meter detail |
+| GET | `/api/meters/:id/consumption?from=2026-12-01&to=2026-12-07` | Daily consumption |
+| POST | `/api/auth/login` | Sign in and receive an HttpOnly session cookie |
+| GET | `/api/auth/me` | Current staff identity |
+| POST | `/api/auth/logout` | Clear the session cookie |
+| POST | `/api/meters/:id/readings` | Add reading |
+| POST | `/api/meters/:id/topups` | Add prepaid top-up |
+| GET | `/api/alerts` | Offline, low-balance, and leak alerts |
+| GET | `/api/health` | Health check |
 
-## Support
+Reading example:
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+```json
+{
+  "readingValue": "10500.000",
+  "recordedAt": "2026-12-07T10:00:00+03:00"
+}
+```
 
-## Stay in touch
+Top-up example:
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+```json
+{
+  "amount": "20000.00"
+}
+```
 
-## License
+## Database and balance decisions
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- Cumulative readings represent litres passed since meter installation.
+- Consumption is `current cumulative reading - previous cumulative reading`.
+- Balance is `total top-ups - (total litres since the first reading × 2)`.
+- No balance column is stored.
+- Unique `(meter_id, recorded_at)` and non-negative reading/top-up checks are enforced by PostgreSQL.
+- Relevant indexes cover meter customers, received readings, and top-ups.
+- Staff accounts store salted scrypt password hashes. Signed eight-hour HttpOnly cookies are checked against the staff table on protected requests.
+
+## Monitoring status
+
+Timezone: `Africa/Dar_es_Salaam`.
+
+- `offline`: no reading in 24 hours
+- `low_balance`: balance below TZS 5,000
+- `leak`: consumption in every hour 00:00-05:00 across the last three local nights
+- `ok`: no alert
+
+Priority for the single meter status is `leak`, then `offline`, then `low_balance`. Internal results preserve multiple alert types.
+
+## Known limitations
+
+- Seeded leak/offline/low-balance scenarios depend on the seed running at the current date.
+- E2E/integration tests require a separate test PostgreSQL database.
+- Leak aggregation identifies readings at hourly boundaries and can be refined for sub-hour telemetry.
+- Role-based authorization, password reset, and login rate limiting are not included.
+
+## AI assistance
+
+Copilot SDK in VS Code assisted with reviewing and updating this implementation. Review all changes and configure production secrets, authentication, observability, and deployment controls before public use.
