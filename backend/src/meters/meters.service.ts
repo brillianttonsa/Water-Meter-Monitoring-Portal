@@ -78,7 +78,7 @@ export class MetersService {
     const balance = topups - consumption * 2;
     const leak = await this.isLeaking(id);
     const last = reading.rows[0] ?? null;
-    const status = this.resolveStatus(balance, last?.recorded_at ?? null, leak);
+    const status = this.resolveStatus(balance, last?.received_at ?? null, leak);
     return {
       meter: {
         id: meter.rows[0].id,

@@ -13,7 +13,7 @@ export class AlertsService {
     const alerts: Array<Record<string, unknown>> = [];
     for (const row of result.rows) {
       const balance = Number(row.balance);
-      if (row.last_reading_at === null || new Date(row.last_reading_at).getTime() < Date.now() - 86400000) {
+      if (row.last_received_at === null || new Date(row.last_received_at).getTime() < Date.now() - 86400000) {
         alerts.push({
           meterId: row.id, serialNumber: row.serial_number, customerName: row.customer_name,
           alertType: 'offline', explanation: 'No reading was received in the last 24 hours.',

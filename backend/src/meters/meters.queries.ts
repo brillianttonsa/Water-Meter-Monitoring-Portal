@@ -1,9 +1,13 @@
-const TZ = 'Africa/Dar_es_Salaam';
+const TZ = process.env.APP_TIMEZONE ?? 'Africa/Dar_es_Salaam';
 
 export const METER_LIST_BASE_SQL = `
   WITH latest AS (
     SELECT DISTINCT ON (meter_id) meter_id, reading_value, recorded_at
     FROM readings ORDER BY meter_id, recorded_at DESC
+  ),
+  latest_received AS (
+    SELECT DISTINCT ON (meter_id) meter_id, received_at
+    FROM readings ORDER BY meter_id, received_at DESC
   ),
   totals AS (
     SELECT m.id,
@@ -51,11 +55,12 @@ export const METER_LIST_BASE_SQL = `
       totals.consumption,
       totals.topups - totals.consumption * 2 AS balance,
       EXISTS (SELECT 1 FROM leak_meters lm WHERE lm.meter_id = m.id) AS leaking,
-      (l.recorded_at IS NULL OR l.recorded_at < now() - interval '24 hours') AS offline
+      (lr.received_at IS NULL OR lr.received_at < now() - interval '24 hours') AS offline
     FROM meters m
     JOIN customers c ON c.id = m.customer_id
     JOIN totals ON totals.id = m.id
     LEFT JOIN latest l ON l.meter_id = m.id
+    LEFT JOIN latest_received lr ON lr.meter_id = m.id
   ),
   monitored AS (
     SELECT *, CASE
@@ -77,7 +82,7 @@ export const METER_DETAIL_SQL = `
 `;
 
 export const LAST_METER_READING_SQL = `
-  SELECT reading_value, recorded_at
+  SELECT reading_value, recorded_at, received_at
   FROM readings
   WHERE meter_id = $1
   ORDER BY recorded_at DESC
