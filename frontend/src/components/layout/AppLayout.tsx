@@ -3,12 +3,19 @@ import {
   Droplets,
   Gauge,
   LayoutDashboard,
+  LogOut,
   Menu,
   TriangleAlert,
   X,
 } from "lucide-react";
 import { useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import {
+  getCurrentStaff,
+  logoutStaff,
+  STAFF_QUERY_KEY,
+} from "../../api/auth.api";
 import { useAlerts } from "../../hooks/useAlerts";
 
 /** Converts a route pathname into a concise page heading. */
@@ -23,7 +30,21 @@ function pageTitle(pathname: string): string {
 export function AppLayout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const staff = useQuery({
+    queryKey: STAFF_QUERY_KEY,
+    queryFn: getCurrentStaff,
+    retry: false,
+  });
   const { data: alerts } = useAlerts();
+  const logout = useMutation({
+    mutationFn: logoutStaff,
+    onSuccess: () => {
+      queryClient.clear();
+      navigate("/login", { replace: true });
+    },
+  });
 
   /** Closes the mobile navigation after a route selection. */
   const closeNavigation = () => setOpen(false);
@@ -97,14 +118,32 @@ export function AppLayout() {
             <p className="eyebrow">AquaMeter portal</p>
             <h1>{pageTitle(location.pathname)}</h1>
           </div>
-          <NavLink
-            to="/alerts"
-            className="notification"
-            aria-label="View monitoring alerts"
-          >
-            <Bell size={20} />
-            {alerts?.length ? <span>{alerts.length}</span> : null}
-          </NavLink>
+          <div className="topbar-actions">
+            {logout.isError ? (
+              <span className="logout-error" role="alert">
+                Sign out failed. Try again.
+              </span>
+            ) : null}
+            <span className="staff-identity">{staff.data?.username}</span>
+            <button
+              className="icon-button logout-button"
+              type="button"
+              aria-label="Sign out"
+              title="Sign out"
+              disabled={logout.isPending}
+              onClick={() => logout.mutate()}
+            >
+              <LogOut size={18} />
+            </button>
+            <NavLink
+              to="/alerts"
+              className="notification"
+              aria-label="View monitoring alerts"
+            >
+              <Bell size={20} />
+              {alerts?.length ? <span>{alerts.length}</span> : null}
+            </NavLink>
+          </div>
         </header>
         <Outlet />
       </main>
